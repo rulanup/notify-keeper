@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">日报助手</string>
+    <string name="no_brief">暂无简报，点“立即拉取并通知”获取</string>
+    <string name="fetch_now">立即拉取并通知</string>
+    <string name="settings">设置</string>
+    <string name="switch_auto">每日定时拉取并通知</string>
+    <string name="token_hint">接口 Token（可选，作为 Authorization 请求头）</string>
+    <string name="export_csv">导出 CSV</string>
+    <string name="export_json">导出 JSON</string>
+    <string name="action_history">历史简报</string>
+    <string name="clear_history">清除历史</string>
+    <string name="open_link_failed">无法打开链接</string>
+    <string name="freebies_header">免费资源</string>
+    <string name="notification_default_title">今日简报</string>
+    <string name="channel_name">简报通知</string>
+    <string name="channel_desc">服务端刷新简报后发送通知</string>
+    <string name="permission_needed">未授予通知权限，新简报到达时无法弹出通知</string>
+</resources>

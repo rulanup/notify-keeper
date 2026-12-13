@@ -1,0 +1,16 @@
+# Gradle
+.gradle/
+build/
+local.properties
+
+# IDE
+.idea/
+*.iml
+.kotlin/
+
+# 系统文件
+.DS_Store
+
+# 本地产物
+dist/
+*.apk
