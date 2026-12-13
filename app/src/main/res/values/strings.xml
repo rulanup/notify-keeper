@@ -18,4 +18,7 @@
     <string name="channel_desc">服务端刷新简报后发送通知</string>
     <string name="permission_needed">未授予通知权限，新简报到达时无法弹出通知</string>
     <string name="permission_banner">未开启通知权限，点击此处到系统设置中开启，才能收到新简报通知</string>
+    <string name="init_failed">应用初始化失败，请重启应用；若仍失败请反馈崩溃日志</string>
+    <string name="export_crash_log">导出崩溃日志</string>
+    <string name="no_crash_log">没有找到崩溃日志</string>
 </resources>

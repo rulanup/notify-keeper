@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -17,19 +18,22 @@ import com.dsh.notifykeeper.ui.MainActivity
 
 /** 通知渠道与通知发送。 */
 object Notifications {
-    const val CHANNEL_ID = "daily_brief"
+    const val CHANNEL_ID = "daily_report"
+    private const val TAG = "Notifications"
 
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            context.getString(R.string.channel_name),
-            NotificationManager.IMPORTANCE_HIGH,
-        ).apply {
-            description = context.getString(R.string.channel_desc)
-            enableVibration(true)
-        }
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        runCatching {
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                context.getString(R.string.channel_name),
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                description = context.getString(R.string.channel_desc)
+                enableVibration(true)
+            }
+            context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        }.onFailure { Log.w(TAG, "创建通知渠道失败", it) }
     }
 
     /** 推送简报通知：标题为总览，正文为编号要点，展开看完整简报。 */
@@ -38,7 +42,7 @@ object Notifications {
 
         val contentIntent = PendingIntent.getActivity(
             context,
-            brief.fingerprint().hashCode(),
+            notificationId(brief),
             Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             },
@@ -58,8 +62,13 @@ object Notifications {
             .setContentIntent(contentIntent)
             .build()
 
-        runCatching { NotificationManagerCompat.from(context).notify(brief.fingerprint().hashCode(), notification) }
+        runCatching {
+            NotificationManagerCompat.from(context).notify(notificationId(brief), notification)
+        }.onFailure { Log.w(TAG, "发送通知失败", it) }
     }
+
+    /** 通知 id 必须是正整数，用 hashCode 可能为负。 */
+    private fun notificationId(brief: Brief): Int = brief.fingerprint().hashCode() and 0x7FFFFFFF
 
     private fun canPost(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||

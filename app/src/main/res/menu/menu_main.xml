@@ -21,4 +21,9 @@
         android:id="@+id/action_clear_history"
         android:title="@string/clear_history"
         app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_export_crash"
+        android:title="@string/export_crash_log"
+        app:showAsAction="never" />
 </menu>

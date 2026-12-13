@@ -3,7 +3,6 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/colorSurface"
     android:orientation="vertical">
 
     <com.google.android.material.appbar.MaterialToolbar
@@ -20,7 +19,7 @@
         android:layout_height="wrap_content"
         android:layout_margin="12dp"
         android:visibility="gone"
-        app:cardBackgroundColor="?attr/colorErrorContainer"
+        app:cardBackgroundColor="#FDE7E9"
         app:cardCornerRadius="12dp">
 
         <TextView
@@ -29,7 +28,7 @@
             android:layout_height="wrap_content"
             android:padding="14dp"
             android:text="@string/permission_banner"
-            android:textColor="?attr/colorOnErrorContainer"
+            android:textColor="#8C1D24"
             android:textSize="14sp" />
     </com.google.android.material.card.MaterialCardView>
 
@@ -37,7 +36,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="12dp"
-        app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
         app:cardCornerRadius="16dp"
         app:cardElevation="0dp">
 
@@ -51,7 +49,6 @@
                 android:id="@+id/endpointText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="12sp" />
 
             <TextView
@@ -59,7 +56,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="12sp" />
 
             <com.google.android.material.materialswitch.MaterialSwitch
@@ -132,7 +128,6 @@
                             android:id="@+id/briefText"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="?attr/colorOnPrimaryContainer"
                             android:textSize="17sp"
                             android:textStyle="bold" />
 
@@ -141,7 +136,6 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
-                            android:textColor="?attr/colorOnPrimaryContainer"
                             android:textSize="12sp" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
@@ -172,16 +166,41 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="13sp" />
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
 
-        <include
+        <LinearLayout
             android:id="@+id/emptyState"
-            layout="@layout/view_empty_state"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center" />
+            android:layout_gravity="center"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="28dp"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/empty_title"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:text="@string/empty_desc"
+                android:textSize="14sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnFetchEmpty"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="@string/fetch_now" />
+        </LinearLayout>
     </FrameLayout>
 </LinearLayout>

@@ -5,7 +5,4 @@
     <color name="brand_primary_container">#DCE6FF</color>
     <color name="brand_on_primary_container">#0B2A6B</color>
     <color name="launcher_background">#2E6BE6</color>
-    <color name="surface">#FBFBFE</color>
-    <color name="on_surface">#1A1C1E</color>
-    <color name="on_surface_variant">#5A6169</color>
 </resources>

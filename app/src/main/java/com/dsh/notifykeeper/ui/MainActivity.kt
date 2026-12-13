@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -48,41 +49,50 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-        setSupportActionBar(binding.toolbar)
+        try {
+            binding = ActivityMainBinding.inflate(layoutInflater)
+            setContentView(binding.root)
+            setSupportActionBar(binding.toolbar)
 
-        Notifications.ensureChannel(this)
+            Notifications.ensureChannel(this)
 
-        adapter = PointAdapter()
-        binding.pointList.layoutManager = LinearLayoutManager(this)
-        binding.pointList.adapter = adapter
-        binding.pointList.isNestedScrollingEnabled = false
+            adapter = PointAdapter()
+            binding.pointList.layoutManager = LinearLayoutManager(this)
+            binding.pointList.adapter = adapter
+            binding.pointList.isNestedScrollingEnabled = false
 
-        freebieAdapter = FreebieAdapter { action -> openUrl(action.url) }
-        binding.freebieList.layoutManager = LinearLayoutManager(this)
-        binding.freebieList.adapter = freebieAdapter
-        binding.freebieList.isNestedScrollingEnabled = false
+            freebieAdapter = FreebieAdapter { action -> openUrl(action.url) }
+            binding.freebieList.layoutManager = LinearLayoutManager(this)
+            binding.freebieList.adapter = freebieAdapter
+            binding.freebieList.isNestedScrollingEnabled = false
 
-        binding.btnFetch.setOnClickListener { fetchNow() }
-        binding.emptyState.root.findViewById<android.view.View>(R.id.btnFetchEmpty)
-            ?.setOnClickListener { fetchNow() }
-        binding.btnSettings.setOnClickListener { SettingsDialog().show(supportFragmentManager, "settings") }
-        binding.switchAuto.setOnCheckedChangeListener { _, checked ->
-            val config = Stores.configStore(this).load().copy(autoFetchEnabled = checked)
-            Stores.configStore(this).save(config)
-            if (checked) {
-                FetchScheduler.scheduleNext(this, config)
-            } else {
-                FetchScheduler.cancel(this)
+            binding.btnFetch.setOnClickListener { fetchNow() }
+            binding.btnFetchEmpty
+                ?.setOnClickListener { fetchNow() }
+            binding.btnSettings.setOnClickListener { SettingsDialog().show(supportFragmentManager, "settings") }
+            binding.switchAuto.setOnCheckedChangeListener { _, checked ->
+                val config = Stores.configStore(this).load().copy(autoFetchEnabled = checked)
+                Stores.configStore(this).save(config)
+                runCatching {
+                    if (checked) {
+                        FetchScheduler.scheduleNext(this, config)
+                    } else {
+                        FetchScheduler.cancel(this)
+                    }
+                }
             }
-        }
 
-        requestNotificationPermission()
+            requestNotificationPermission()
 
-        // 首次启动且本地还没有任何简报时，自动拉取一次，避免首屏空白
-        if (Stores.briefStore(this).load().isEmpty()) {
-            binding.btnFetch.post { fetchNow() }
+            // 首次启动且本地还没有任何简报时，自动拉取一次，避免首屏空白
+            if (Stores.briefStore(this).load().isEmpty()) {
+                binding.btnFetch.post { fetchNow() }
+            }
+        } catch (e: Exception) {
+            // 兜底：初始化失败时给出提示而不是直接闪退
+            Log.e("MainActivity", "初始化失败", e)
+            Toast.makeText(this, R.string.init_failed, Toast.LENGTH_LONG).show()
+            finish()
         }
     }
 
@@ -129,9 +139,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+    }
+
     override fun onResume() {
         super.onResume()
-        refreshUi()
+        runCatching { refreshUi() }
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -158,6 +173,11 @@ class MainActivity : AppCompatActivity() {
         R.id.action_clear_history -> {
             Stores.briefStore(this).clear()
             refreshUi()
+            true
+        }
+
+        R.id.action_export_crash -> {
+            exportCrashLog()
             true
         }
 
@@ -224,7 +244,7 @@ class MainActivity : AppCompatActivity() {
 
     /** 空状态与内容区互斥切换，避免首屏看起来空荡荡。 */
     private fun showEmptyState(empty: Boolean) {
-        binding.emptyState.root.visibility = if (empty) View.VISIBLE else View.GONE
+        binding.emptyState.visibility = if (empty) View.VISIBLE else View.GONE
         binding.contentScroll.visibility = if (empty) View.GONE else View.VISIBLE
     }
 
@@ -278,6 +298,23 @@ class MainActivity : AppCompatActivity() {
             store.exportJson(target)
         }
         Toast.makeText(this, "已导出到 " + target.absolutePath, Toast.LENGTH_LONG).show()
+    }
+
+    /** 把最近一次崩溃堆栈导出到「导出」目录，方便反馈问题。 */
+    private fun exportCrashLog() {
+        val dir = File(filesDir, "notifykeeper")
+        val latest = dir.listFiles { f -> f.name.startsWith("crash-") && f.name.endsWith(".log") }
+            ?.maxByOrNull { it.lastModified() }
+        if (latest == null) {
+            Toast.makeText(this, R.string.no_crash_log, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val outDir = getExternalFilesDir(null) ?: filesDir
+        val target = File(outDir, "exports/crash.log")
+        target.parentFile?.mkdirs()
+        runCatching { target.writeText(latest.readText()) }
+            .onSuccess { Toast.makeText(this, "已导出到 " + target.absolutePath, Toast.LENGTH_LONG).show() }
+            .onFailure { Toast.makeText(this, "导出失败：" + it.message, Toast.LENGTH_LONG).show() }
     }
 
     /** 用系统浏览器打开外链。 */
