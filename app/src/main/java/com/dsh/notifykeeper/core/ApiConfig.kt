@@ -7,7 +7,7 @@ package com.dsh.notifykeeper.core
  */
 object ApiConfig {
     /** 服务基地址（写死）。 */
-    const val BASE_URL = "https://example.com"
+    const val BASE_URL = "https://xx.guili.xyz"
 
     /** 当日简报。 */
     const val BRIEF_PATH = "/api/v1/brief"
