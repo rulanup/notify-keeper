@@ -2,17 +2,15 @@ package com.dsh.notifykeeper.ui
 
 import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.dsh.notifykeeper.R
 import com.dsh.notifykeeper.core.ApiConfig
@@ -38,7 +36,12 @@ class MainActivity : AppCompatActivity() {
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
-        if (!granted) {
+        NotificationPermission.markRequested(this)
+        if (granted) {
+            binding.permissionBanner.visibility = View.GONE
+        } else {
+            // 用户拒绝：不再反复弹框，改为在界面上给出引导条
+            showPermissionBanner()
             Toast.makeText(this, R.string.permission_needed, Toast.LENGTH_LONG).show()
         }
     }
@@ -62,6 +65,8 @@ class MainActivity : AppCompatActivity() {
         binding.freebieList.isNestedScrollingEnabled = false
 
         binding.btnFetch.setOnClickListener { fetchNow() }
+        binding.emptyState.root.findViewById<android.view.View>(R.id.btnFetchEmpty)
+            ?.setOnClickListener { fetchNow() }
         binding.btnSettings.setOnClickListener { SettingsDialog().show(supportFragmentManager, "settings") }
         binding.switchAuto.setOnCheckedChangeListener { _, checked ->
             val config = Stores.configStore(this).load().copy(autoFetchEnabled = checked)
@@ -74,6 +79,54 @@ class MainActivity : AppCompatActivity() {
         }
 
         requestNotificationPermission()
+
+        // 首次启动且本地还没有任何简报时，自动拉取一次，避免首屏空白
+        if (Stores.briefStore(this).load().isEmpty()) {
+            binding.btnFetch.post { fetchNow() }
+        }
+    }
+
+    /**
+     * 通知权限处理：
+     * - 已授权：不做任何事；
+     * - 从未请求过：发起一次请求；
+     * - 请求过但被拒绝：系统不再弹框时不再重复申请，改为界面引导用户去设置页开启。
+     */
+    private fun requestNotificationPermission() {
+        if (NotificationPermission.hasPermission(this)) {
+            binding.permissionBanner.visibility = View.GONE
+            return
+        }
+        if (NotificationPermission.isPermanentlyDenied(this)) {
+            // 用户勾选了「不再询问」，系统不会再弹框，只给引导条
+            showPermissionBanner()
+            return
+        }
+        if (NotificationPermission.shouldRequest(this, permanentlyDenied = false)) {
+            NotificationPermission.markRequested(this)
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            showPermissionBanner()
+        }
+    }
+
+    /** 展示「去设置开启通知」的引导条。 */
+    private fun showPermissionBanner() {
+        binding.permissionBanner.visibility = View.VISIBLE
+        binding.permissionBanner.setOnClickListener { openNotificationSettings() }
+    }
+
+    /** 跳转到应用详情页，让用户手动开启通知权限。 */
+    private fun openNotificationSettings() {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        }
+        runCatching { startActivity(intent) }.onFailure {
+            val fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.fromParts("package", packageName, null)
+            }
+            runCatching { startActivity(fallback) }
+        }
     }
 
     override fun onResume() {
@@ -143,9 +196,11 @@ class MainActivity : AppCompatActivity() {
             binding.freebieList.visibility = View.GONE
             adapter.submitList(emptyList())
             freebieAdapter.submitList(emptyList())
+            showEmptyState(true)
             return
         }
 
+        showEmptyState(false)
         binding.briefText.text = brief.text.ifBlank { getString(R.string.no_brief) }
         binding.briefMeta.text = buildString {
             append(brief.date)
@@ -165,6 +220,12 @@ class MainActivity : AppCompatActivity() {
 
         binding.freebiesNote.text = brief.freebiesNote
         binding.freebiesNote.visibility = if (brief.freebiesNote.isBlank()) View.GONE else View.VISIBLE
+    }
+
+    /** 空状态与内容区互斥切换，避免首屏看起来空荡荡。 */
+    private fun showEmptyState(empty: Boolean) {
+        binding.emptyState.root.visibility = if (empty) View.VISIBLE else View.GONE
+        binding.contentScroll.visibility = if (empty) View.GONE else View.VISIBLE
     }
 
     private fun fetchNow() {
@@ -224,14 +285,5 @@ class MainActivity : AppCompatActivity() {
         if (url.isBlank()) return
         runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
             .onFailure { Toast.makeText(this, R.string.open_link_failed, Toast.LENGTH_SHORT).show() }
-    }
-
-    private fun requestNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
     }
 }

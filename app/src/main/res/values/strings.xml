@@ -1,6 +1,8 @@
 <resources>
     <string name="app_name">日报助手</string>
     <string name="no_brief">暂无简报，点“立即拉取并通知”获取</string>
+    <string name="empty_title">还没有今天的简报</string>
+    <string name="empty_desc">点击下方按钮，从服务端拉取最新简报；之后每天会在设定时间自动拉取并推送通知。</string>
     <string name="fetch_now">立即拉取并通知</string>
     <string name="settings">设置</string>
     <string name="switch_auto">每日定时拉取并通知</string>
@@ -15,4 +17,5 @@
     <string name="channel_name">简报通知</string>
     <string name="channel_desc">服务端刷新简报后发送通知</string>
     <string name="permission_needed">未授予通知权限，新简报到达时无法弹出通知</string>
+    <string name="permission_banner">未开启通知权限，点击此处到系统设置中开启，才能收到新简报通知</string>
 </resources>

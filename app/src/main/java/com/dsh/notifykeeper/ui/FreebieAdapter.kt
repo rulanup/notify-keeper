@@ -40,22 +40,40 @@ class FreebieAdapter(
         binding.actionContainer.removeAllViews()
         binding.actionContainer.visibility = if (actions.isEmpty()) View.GONE else View.VISIBLE
         actions.forEach { action ->
-            val button = MaterialButton(
-                binding.root.context,
-                null,
-                com.google.android.material.R.attr.materialButtonOutlinedStyle,
-            ).apply {
-                text = action.label
-                isAllCaps = false
-                when (action.styleName) {
-                    "primary" -> setBackgroundColor(0xFF2E6BE6.toInt())
-                    "danger" -> setBackgroundColor(0xFFD32F2F.toInt())
-                    else -> Unit
-                }
-                setOnClickListener { onAction(action) }
-            }
-            binding.actionContainer.addView(button)
+            binding.actionContainer.addView(createButton(binding, action))
         }
+    }
+
+    /** 按 style 生成按钮：primary 蓝底白字，danger 红底白字，其余为默认描边。 */
+    private fun createButton(binding: ItemFreebieBinding, action: BriefAction): MaterialButton {
+        val context = binding.root.context
+        val button = MaterialButton(
+            context,
+            null,
+            com.google.android.material.R.attr.materialButtonOutlinedStyle,
+        ).apply {
+            text = action.label
+            isAllCaps = false
+            setOnClickListener { onAction(action) }
+        }
+        when (action.styleName) {
+            "primary" -> {
+                button.setBackgroundColor(PRIMARY_COLOR)
+                button.setTextColor(android.graphics.Color.WHITE)
+                button.strokeWidth = 0
+            }
+
+            "danger" -> {
+                button.setBackgroundColor(DANGER_COLOR)
+                button.setTextColor(android.graphics.Color.WHITE)
+                button.strokeWidth = 0
+            }
+
+            else -> {
+                button.setTextColor(PRIMARY_COLOR)
+            }
+        }
+        return button
     }
 
     override fun onViewRecycled(holder: ViewHolder) {
@@ -64,6 +82,9 @@ class FreebieAdapter(
     }
 
     companion object {
+        private const val PRIMARY_COLOR = 0xFF2E6BE6.toInt()
+        private const val DANGER_COLOR = 0xFFD32F2F.toInt()
+
         private val DIFF = object : DiffUtil.ItemCallback<BriefFreebie>() {
             override fun areItemsTheSame(oldItem: BriefFreebie, newItem: BriefFreebie) = oldItem.no == newItem.no
             override fun areContentsTheSame(oldItem: BriefFreebie, newItem: BriefFreebie) = oldItem == newItem
